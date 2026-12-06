@@ -2,7 +2,7 @@
   "name": "vscode-repoboard",
   "displayName": "Repo Board",
   "description": "All your git repos on one board: auto-discovers every repo on disk, shows which ones are dirty, behind or ahead at a glance, and switches between them with Ctrl+Alt+P. Fetch or pull them all in one click.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "publisher": "emanuelebartolesi",
   "author": {
     "name": "Emanuele Bartolesi",
@@ -174,6 +174,63 @@
         "title": "Remove from Repo Board"
       },
       {
+        "command": "repoBoard.item.fetch",
+        "title": "Fetch",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "repoBoard.item.pull",
+        "title": "Pull",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "repoBoard.item.push",
+        "title": "Push",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "repoBoard.item.refresh",
+        "title": "Refresh Status",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "repoBoard.item.copyPath",
+        "title": "Copy Path"
+      },
+      {
+        "command": "repoBoard.item.edit",
+        "title": "Edit…",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "repoBoard.item.moveTo",
+        "title": "Move to Collection…"
+      },
+      {
+        "command": "repoBoard.tree.groupBy",
+        "title": "Group By…",
+        "category": "Repo Board",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "repoBoard.tree.showAttention",
+        "title": "Show Only Repos That Need Attention",
+        "category": "Repo Board",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "repoBoard.tree.showAll",
+        "title": "Show All Repos",
+        "category": "Repo Board",
+        "icon": "$(filter-filled)"
+      },
+      {
+        "command": "repoBoard.openSettings",
+        "title": "Open Settings",
+        "category": "Repo Board",
+        "icon": "$(settings-gear)"
+      },
+      {
         "command": "repoBoard.getStarted",
         "title": "Get Started (setup guide)",
         "category": "Repo Board",
@@ -242,25 +299,41 @@
     "viewsWelcome": [
       {
         "view": "repoBoard.projects",
+        "when": "!repoBoard.hasProjects",
         "contents": "No projects yet.\n[Scan a folder for repos](command:repoBoard.addScanRoot)\n[Add current folder](command:repoBoard.addCurrent)\n[Open dashboard](command:repoBoard.open)\nNew here? Follow the [setup guide](command:repoBoard.getStarted)."
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "repoBoard.open",
+          "command": "repoBoard.switch",
           "when": "view == repoBoard.projects",
           "group": "navigation@1"
         },
         {
-          "command": "repoBoard.switch",
-          "when": "view == repoBoard.projects",
+          "command": "repoBoard.tree.showAttention",
+          "when": "view == repoBoard.projects && !repoBoard.tree.attentionOnly",
           "group": "navigation@2"
+        },
+        {
+          "command": "repoBoard.tree.showAll",
+          "when": "view == repoBoard.projects && repoBoard.tree.attentionOnly",
+          "group": "navigation@2"
+        },
+        {
+          "command": "repoBoard.tree.groupBy",
+          "when": "view == repoBoard.projects",
+          "group": "navigation@3"
         },
         {
           "command": "repoBoard.refresh",
           "when": "view == repoBoard.projects",
-          "group": "navigation@3"
+          "group": "navigation@4"
+        },
+        {
+          "command": "repoBoard.open",
+          "when": "view == repoBoard.projects",
+          "group": "navigation@5"
         },
         {
           "command": "repoBoard.addCurrent",
@@ -293,16 +366,31 @@
           "group": "2_git@2"
         },
         {
-          "command": "repoBoard.getStarted",
+          "command": "repoBoard.openSettings",
           "when": "view == repoBoard.projects",
           "group": "3_help@1"
+        },
+        {
+          "command": "repoBoard.getStarted",
+          "when": "view == repoBoard.projects",
+          "group": "3_help@2"
         }
       ],
       "view/item/context": [
         {
+          "command": "repoBoard.item.pull",
+          "when": "view == repoBoard.projects && viewItem =~ /^project.*;behind/",
+          "group": "inline@1"
+        },
+        {
+          "command": "repoBoard.item.push",
+          "when": "view == repoBoard.projects && viewItem =~ /^project.*;push/",
+          "group": "inline@2"
+        },
+        {
           "command": "repoBoard.item.openNewWindow",
           "when": "view == repoBoard.projects && viewItem =~ /^project/",
-          "group": "inline@1"
+          "group": "inline@3"
         },
         {
           "command": "repoBoard.item.open",
@@ -326,23 +414,58 @@
         },
         {
           "command": "repoBoard.item.remote",
-          "when": "view == repoBoard.projects && viewItem =~ /^project/",
+          "when": "view == repoBoard.projects && viewItem =~ /^project.*;git/",
           "group": "1_open@5"
         },
         {
+          "command": "repoBoard.item.copyPath",
+          "when": "view == repoBoard.projects && viewItem =~ /^project/",
+          "group": "1_open@6"
+        },
+        {
+          "command": "repoBoard.item.fetch",
+          "when": "view == repoBoard.projects && viewItem =~ /^project.*;upstream/",
+          "group": "2_git@1"
+        },
+        {
+          "command": "repoBoard.item.pull",
+          "when": "view == repoBoard.projects && viewItem =~ /^project.*;upstream/",
+          "group": "2_git@2"
+        },
+        {
+          "command": "repoBoard.item.push",
+          "when": "view == repoBoard.projects && viewItem =~ /^project.*;git/",
+          "group": "2_git@3"
+        },
+        {
+          "command": "repoBoard.item.refresh",
+          "when": "view == repoBoard.projects && viewItem =~ /^project/",
+          "group": "2_git@4"
+        },
+        {
           "command": "repoBoard.item.pin",
-          "when": "view == repoBoard.projects && viewItem == project",
-          "group": "2_manage@1"
+          "when": "view == repoBoard.projects && viewItem =~ /^project(?!.*;pinned)/",
+          "group": "3_manage@1"
         },
         {
           "command": "repoBoard.item.unpin",
-          "when": "view == repoBoard.projects && viewItem == project.pinned",
-          "group": "2_manage@1"
+          "when": "view == repoBoard.projects && viewItem =~ /^project.*;pinned/",
+          "group": "3_manage@1"
+        },
+        {
+          "command": "repoBoard.item.edit",
+          "when": "view == repoBoard.projects && viewItem =~ /^project/",
+          "group": "3_manage@2"
+        },
+        {
+          "command": "repoBoard.item.moveTo",
+          "when": "view == repoBoard.projects && viewItem =~ /^project/",
+          "group": "3_manage@3"
         },
         {
           "command": "repoBoard.item.remove",
           "when": "view == repoBoard.projects && viewItem =~ /^project/",
-          "group": "2_manage@9"
+          "group": "3_manage@9"
         },
         {
           "command": "repoBoard.worktree.openNewWindow",
@@ -441,6 +564,34 @@
         },
         {
           "command": "repoBoard.worktree.reveal",
+          "when": "false"
+        },
+        {
+          "command": "repoBoard.item.fetch",
+          "when": "false"
+        },
+        {
+          "command": "repoBoard.item.pull",
+          "when": "false"
+        },
+        {
+          "command": "repoBoard.item.push",
+          "when": "false"
+        },
+        {
+          "command": "repoBoard.item.refresh",
+          "when": "false"
+        },
+        {
+          "command": "repoBoard.item.copyPath",
+          "when": "false"
+        },
+        {
+          "command": "repoBoard.item.edit",
+          "when": "false"
+        },
+        {
+          "command": "repoBoard.item.moveTo",
           "when": "false"
         }
       ]

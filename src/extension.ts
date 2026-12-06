@@ -7,7 +7,8 @@ import { pathKey } from './domain/paths';
 import { DashboardPanel, VIEW_TYPE } from './ui/dashboardPanel';
 import { showSwitcher } from './ui/switcher';
 import { registerOnboarding } from './ui/onboarding';
-import { ProjectTree, projectArg, worktreeArg } from './ui/tree';
+import { ProjectTree, StatusDecorations, TreeGroupBy, projectArg, worktreeArg } from './ui/tree';
+import * as C from './domain/catalog';
 
 /**
  * Activation is cheap: it registers commands, reads the small catalog JSON (to stamp "last opened"
@@ -23,7 +24,8 @@ export function activate(context: vscode.ExtensionContext): { app: App } | undef
 
   const tree = new ProjectTree(app);
   const treeView = vscode.window.createTreeView('repoBoard.projects', { treeDataProvider: tree, showCollapseAll: true });
-  context.subscriptions.push(tree, treeView);
+  tree.attach(treeView);
+  context.subscriptions.push(tree, treeView, vscode.window.registerFileDecorationProvider(new StatusDecorations()));
   treeView.onDidChangeVisibility((e) => {
     if (e.visible) void app.meta.refresh(app.projects.projects.map((p) => p.path));
   });
@@ -136,6 +138,56 @@ export function activate(context: vscode.ExtensionContext): { app: App } | undef
   command('repoBoard.item.terminal', withItem((p) => app.terminal(p)));
   command('repoBoard.item.reveal', withItem((p) => app.reveal(p)));
   command('repoBoard.item.remote', withItem((p) => app.openRemote(p)));
+  command('repoBoard.item.fetch', withItem((p) => app.gitOp(p, 'fetch')));
+  command('repoBoard.item.pull', withItem((p) => app.gitOp(p, 'pull')));
+  command('repoBoard.item.push', withItem((p) => app.gitOp(p, 'push')));
+  command('repoBoard.item.refresh', withItem((p) => app.meta.refreshOne(p.path, { force: true, fetch: true })));
+  command(
+    'repoBoard.item.copyPath',
+    withItem(async (p) => {
+      await vscode.env.clipboard.writeText(p.path);
+      void vscode.window.setStatusBarMessage(`Copied ${p.path}`, 2500);
+    }),
+  );
+  command('repoBoard.item.edit', withItem((p) => DashboardPanel.show(app, p.id)));
+  command(
+    'repoBoard.item.moveTo',
+    withItem(async (p) => {
+      const NEW = '__new';
+      const NONE = '__none';
+      const collections = app.projects.current.collections;
+      const items: Array<vscode.QuickPickItem & { id: string }> = [
+        ...collections.map((c) => ({ id: c.id, label: `$(folder-library) ${c.name}`, description: c.id === p.collectionId ? 'current' : '' })),
+        { id: NONE, label: '$(circle-slash) No collection', description: p.collectionId ? '' : 'current' },
+        { id: NEW, label: '$(add) New collection…' },
+      ];
+      const pick = await vscode.window.showQuickPick(items, { title: `Move "${p.name}" to…`, placeHolder: 'Choose a collection' });
+      if (!pick) return;
+      if (pick.id === NEW) {
+        const name = (await vscode.window.showInputBox({ title: 'New collection', prompt: 'Collection name', validateInput: (v) => (v.trim() ? undefined : 'Enter a name') }))?.trim();
+        if (!name) return;
+        await app.projects.update((c) => {
+          const saved = C.saveCollection(c, { name });
+          return C.moveProject(saved.catalog, p.id, saved.collection.id, Number.MAX_SAFE_INTEGER);
+        });
+        return;
+      }
+      await app.projects.update((c) => C.moveProject(c, p.id, pick.id === NONE ? undefined : pick.id, Number.MAX_SAFE_INTEGER));
+    }),
+  );
+  command('repoBoard.tree.groupBy', async () => {
+    const options: Array<vscode.QuickPickItem & { mode: TreeGroupBy }> = [
+      { mode: 'collection', label: '$(folder-library) Collection', detail: 'Pinned, then your collections, then the rest' },
+      { mode: 'status', label: '$(pulse) Status', detail: 'Conflicts, changes, behind, to push, up to date…' },
+      { mode: 'none', label: '$(list-flat) None', detail: 'One flat list, pinned first' },
+    ];
+    for (const o of options) if (o.mode === tree.groupBy) o.description = 'current';
+    const pick = await vscode.window.showQuickPick(options, { title: 'Group the sidebar by' });
+    if (pick) await tree.setGroupBy(pick.mode);
+  });
+  command('repoBoard.tree.showAttention', () => tree.setAttentionOnly(true));
+  command('repoBoard.tree.showAll', () => tree.setAttentionOnly(false));
+  command('repoBoard.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', '@ext:' + context.extension.id));
   command('repoBoard.item.pin', withItem((p) => app.setPinned(p, true)));
   command('repoBoard.item.unpin', withItem((p) => app.setPinned(p, false)));
   command(

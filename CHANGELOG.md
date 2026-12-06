@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.0 - 2026-12-07
+
+- **A cleaner sidebar.** Rows drop the `main`/`master` branch name and keep only what matters (`●4 ↓10 ↑2`). Repos with
+  changes, conflicts or a missing folder get a coloured label and an M, C or ! badge, the way the Explorer shows files.
+  Behind and to-push repos without a more urgent status get a ↓ or ↑ badge. Group headers say how many of their repos
+  need attention.
+- **Group by status or flat.** The new **Group By** button switches between collections, status (conflicts, uncommitted
+  changes, behind, to push, stashed, up to date) and one flat list. The filter button shows only the repos that need
+  attention.
+- **Actions in the sidebar.** Right-click a repo to fetch, pull, push, refresh it, copy its path, edit it or move it to
+  another collection. Pull and Push buttons appear on hover when the current branch is behind or has work to push, and
+  the tooltip ends with one-click links for the common actions.
+
 ## 1.4.0
 
 - **Worktree edits count as changes.** A clean repo whose linked worktree has unfinished edits, such as an agent's

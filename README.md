@@ -156,7 +156,10 @@ path, fetch, pull, push, pin, edit or remove. The common ones have single-key sh
 
 ### Everywhere in the editor
 
-- **Sidebar tree** with the same groups, inline branch and status, and rich tooltips.
+- **Sidebar tree** grouped by collection, by status (conflicts, changes, behind, to push, up to date) or as one flat
+  list, with a filter for repos that need attention. Labels are coloured and badged like the Explorer. The right-click
+  menu includes Fetch, Pull, Push, Copy Path, Edit and Move to Collection; common actions are also available on hover
+  or in the tooltip.
 - **Status bar item** showing the current project and its change count. Click it to switch.
 - **Last opened** is tracked however you open a folder (Repo Board, File › Open, the recent list or the `code` CLI),
   so *recent* really means recent.
